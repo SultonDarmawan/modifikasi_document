@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>DocProcessor Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #4f46e5; --danger: #e11d48; --success: #16a34a; --bg: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 2rem; margin: 0; }
+        
+        #authContainer, #appContainer { width: 100%; max-width: 1000px; display: flex; flex-direction: column; align-items: center; }
+        #appContainer { display: none; }
+        .grid-container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; width: 100%; }
+        
+        .card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); width: 100%; max-width: 450px; margin-bottom: 20px; box-sizing: border-box;}
+        h2 { color: #1e293b; text-align: center; margin-bottom: 0.5rem; margin-top: 0; }
+        p { color: #64748b; font-size: 0.9rem; text-align: center; margin-bottom: 1.5rem; }
+        
+        .form-group { margin-bottom: 1.2rem; }
+        label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; color: #334155; }
+        input { width: 100%; padding: 0.7rem; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        
+        button { width: 100%; padding: 0.8rem; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: 5px; }
+        .btn-word { background: var(--primary); } .btn-word:hover { background: #4338ca; }
+        .btn-pdf { background: var(--danger); } .btn-pdf:hover { background: #be123c; }
+        .btn-success { background: var(--success); } .btn-success:hover { background: #15803d; }
+        .btn-sm { width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; margin: 0;}
+        
+        .file-list { list-style: none; padding: 0; max-height: 250px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
+        .file-item { display: flex; justify-content: space-between; padding: 0.75rem; border-bottom: 1px solid #e2e8f0; font-size: 0.85rem; }
+        .file-item:last-child { border-bottom: none; }
+        .download-link { color: var(--primary); text-decoration: none; font-weight: bold; }
+        
+        .header-bar { width: 100%; max-width: 940px; display: flex; justify-content: space-between; align-items: center; background: white; padding: 1rem 2rem; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; box-sizing: border-box; }
+        .header-bar span { font-weight: 600; color: var(--primary); }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+
+        /* KOTAK TERMINAL LOG */
+        .terminal { background-color: #1e1e1e; color: #10b981; font-family: 'Courier New', Courier, monospace; padding: 15px; border-radius: 8px; height: 250px; overflow-y: auto; font-size: 0.85rem; text-align: left; line-height: 1.5; margin-top: 10px; border: 2px solid #333; }
+        .terminal-header { display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div id="authContainer">
+    <div class="card">
+        <h2>🔒 Login Sistem</h2>
+        <p>Masuk ke akun untuk akses folder dokumenmu</p>
+        <form id="authForm">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" required>
+            </div>
+            <button type="submit" class="btn-word" id="btnLogin">Login</button>
+            <button type="button" class="btn-success" id="btnRegister">Buat Akun Baru</button>
+        </form>
+        <div id="statusAuth" style="display: none; padding: 10px; margin-top: 10px; border-radius: 5px; text-align: center; font-size: 0.85rem;"></div>
+    </div>
+</div>
+
+<div id="appContainer">
+    <div class="header-bar">
+        <div>Halo, <span id="userDisplay">User</span> 👋</div>
+        <button onclick="logout()" class="btn-pdf btn-sm">Logout</button>
+    </div>
+
+    <div class="grid-container">
+        <div class="card">
+            <h2>📝 Proses Word</h2>
+            <form id="wordForm">
+                <div class="form-group">
+                    <label>📁 Pilih Folder (.doc / .docx)</label>
+                    <input type="file" id="files" webkitdirectory directory multiple required>
+                </div>
+                <div class="form-group">
+                    <label>🖋️ Tanda Tangan Baru (.png)</label>
+                    <input type="file" id="signature" accept="image/*">
+                </div>
+                <button type="submit" class="btn-word" id="btnWord">Mulai Proses Word</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>📄 Convert ke PDF</h2>
+            <form id="pdfForm">
+                <div class="form-group">
+                    <label>📁 Pilih Folder Dokumen</label>
+                    <input type="file" id="pdfFiles" webkitdirectory directory multiple required>
+                </div>
+                <button type="submit" class="btn-pdf" id="btnPdf">Mulai Convert PDF</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="max-width:940px; margin-top:0; width: 100%;">
+        <div class="terminal-header">
+            <h3 style="margin:0;">🖥️ Live Console Log</h3>
+            <button onclick="document.getElementById('logTerminal').innerHTML = 'Menunggu instruksi...<br>';" class="btn-pdf btn-sm">Bersihkan Log</button>
+        </div>
+        <div id="logTerminal" class="terminal">Menunggu instruksi...<br></div>
+    </div>
+
+    <div class="card" style="max-width:940px; width: 100%;">
+        <h2 style="text-align: left; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">📥 Folder Dokumen Kamu</h2>
+        
+        <div class="grid-container" style="gap: 40px; justify-content: space-between; align-items: flex-start;">
+            <div style="flex: 1; min-width: 300px;">
+                <div class="section-header">
+                    <h3 style="margin:0; color: var(--primary);">Format Word</h3>
+                    <div style="display:flex; gap: 5px;">
+                        <button onclick="clearFiles('word')" class="btn-pdf btn-sm">Kosongkan</button>
+                        <a href="/download-zip/word" class="btn-word btn-sm" style="text-decoration:none; display:flex; align-items:center;">Download ZIP</a>
+                    </div>
+                </div>
+                <ul id="listWord" class="file-list"></ul>
+            </div>
+            
+            <div style="flex: 1; min-width: 300px;">
+                <div class="section-header">
+                    <h3 style="margin:0; color: var(--danger);">Format PDF</h3>
+                    <div style="display:flex; gap: 5px;">
+                        <button onclick="clearFiles('pdf')" class="btn-pdf btn-sm">Kosongkan</button>
+                        <a href="/download-zip/pdf" class="btn-success btn-sm" style="text-decoration:none; display:flex; align-items:center;">Download ZIP</a>
+                    </div>
+                </div>
+                <ul id="listPdf" class="file-list"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- AUTHENTICATION & SSE LOGIC ---
+    let eventSource;
+
+    const startLogger = () => {
+        if (eventSource) eventSource.close();
+        eventSource = new EventSource('/stream-logs');
+        
+        eventSource.onmessage = (event) => {
+            const terminal = document.getElementById('logTerminal');
+            if (terminal.innerText.includes('Menunggu instruksi...')) terminal.innerHTML = '';
+            
+            // Render text
+            const div = document.createElement('div');
+            div.innerText = event.data;
+            terminal.appendChild(div);
+            
+            // Auto scroll ke bawah tiap ada baris baru
+            terminal.scrollTop = terminal.scrollHeight;
+        };
+    };
+
+    const checkLoginStatus = async () => {
+        try {
+            const res = await fetch('/auth/me');
+            if (res.ok) {
+                const data = await res.json();
+                document.getElementById('userDisplay').innerText = data.username;
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('appContainer').style.display = 'flex';
+                loadProcessedFiles();
+                startLogger(); // Mulai tangkap log
+            } else {
+                document.getElementById('authContainer').style.display = 'flex';
+                document.getElementById('appContainer').style.display = 'none';
+                if(eventSource) eventSource.close();
+            }
+        } catch (e) {}
+    };
+
+    const showAuthStatus = (msg, isError) => {
+        const el = document.getElementById('statusAuth');
+        el.style.display = 'block';
+        el.style.background = isError ? '#fecdd3' : '#dcfce7';
+        el.innerText = msg;
+    };
+
+    document.getElementById('authForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const res = await fetch('/auth/login', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username.value, password: password.value })
+        });
+        if (res.ok) {
+            document.getElementById('statusAuth').style.display = 'none';
+            checkLoginStatus();
+        } else showAuthStatus(await res.text(), true);
+    };
+
+    document.getElementById('btnRegister').onclick = async () => {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        if(!u || !p) return showAuthStatus("Isi username & password dulu!", true);
+        
+        const res = await fetch('/auth/register', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: u, password: p })
+        });
+        showAuthStatus(await res.text(), !res.ok);
+    };
+
+    const logout = async () => {
+        await fetch('/auth/logout', { method: 'POST' });
+        checkLoginStatus();
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+    };
+
+    // --- FILE MANAGEMENT LOGIC ---
+    const renderList = (fileArray, type) => {
+        return fileArray.length === 0 
+            ? '<li style="text-align:center; padding: 1rem; color:#94a3b8;">Folder kosong</li>' 
+            : fileArray.map(f => `<li class="file-item"><span>${f}</span><a class="download-link" href="/download/${type}/${f}" download>⬇️ Unduh</a></li>`).join('');
+    };
+
+    const loadProcessedFiles = async () => {
+        try {
+            const res = await fetch('/processed-files');
+            if(res.status === 401) return;
+            const data = await res.json();
+            document.getElementById('listWord').innerHTML = renderList(data.word, 'word');
+            document.getElementById('listPdf').innerHTML = renderList(data.pdf, 'pdf');
+        } catch (err) {}
+    };
+
+    const clearFiles = async (type) => {
+        if(confirm(`Yakin ingin menghapus semua file ${type.toUpperCase()} di akunmu?`)) {
+            await fetch(`/delete-all/${type}`, { method: 'DELETE' });
+            loadProcessedFiles();
+        }
+    };
+
+    // --- UPLOAD PROCESS LOGIC ---
+    document.getElementById('wordForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnWord');
+        btn.disabled = true; btn.innerText = 'Memproses...';
+
+        const formData = new FormData();
+        const files = document.getElementById('files').files;
+        for(let f of files) formData.append('files', f);
+        if(document.getElementById('signature').files[0]) formData.append('signature', document.getElementById('signature').files[0]);
+
+        await fetch('/process', { method: 'POST', body: formData });
+        btn.disabled = false; btn.innerText = 'Mulai Proses Word'; 
+        loadProcessedFiles();
+    };
+
+    document.getElementById('pdfForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnPdf');
+        btn.disabled = true; btn.innerText = 'Mengonversi...';
+
+        const formData = new FormData();
+        const files = document.getElementById('pdfFiles').files;
+        for(let f of files) formData.append('pdfFiles', f);
+
+        await fetch('/process-pdf', { method: 'POST', body: formData });
+        btn.disabled = false; btn.innerText = 'Mulai Convert PDF'; 
+        loadProcessedFiles();
+    };
+
+    // INIT
+    window.onload = checkLoginStatus;
+</script>
+</body>
+</html>
